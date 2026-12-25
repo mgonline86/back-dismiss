@@ -293,13 +293,17 @@ function InfoModal({ show, onHide }) {
 <script src="https://cdn.jsdelivr.net/npm/back-dismiss/dist/back-dismiss.min.js"></script>
 <script>
   const modalEl = document.getElementById('myModal');
+  let entry = null;
 
   modalEl.addEventListener('shown.bs.modal', () => {
-    BackDismiss.push(() => bootstrap.Modal.getInstance(modalEl).hide());
+    entry = BackDismiss.push(() => bootstrap.Modal.getInstance(modalEl).hide());
   });
 
+  // Fires after the closing animation, so dismiss this exact entry.
+  // BackDismiss.pop() could remove another overlay that is still open.
   modalEl.addEventListener('hidden.bs.modal', () => {
-    BackDismiss.pop();
+    entry?.dismiss();
+    entry = null;
   });
 </script>
 ```
@@ -427,9 +431,6 @@ import { BackDismiss } from 'back-dismiss';
 BackDismiss.configure({
   // Force a specific adapter
   adapter: 'auto', // 'auto' | 'close-watcher' | 'history'
-
-  // Prevent app exit in standalone PWAs
-  preventAppExit: false,
 });
 ```
 
