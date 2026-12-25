@@ -6,6 +6,7 @@ import type {
 } from './types';
 import {
   CloseWatcherAdapter,
+  isIOS,
   supportsCloseWatcher,
 } from './adapters/close-watcher';
 import { HistoryAdapter } from './adapters/history';
@@ -39,7 +40,7 @@ function createAdapter(depth: number): Adapter {
 
   if (
     preference === 'close-watcher' ||
-    (preference === 'auto' && supportsCloseWatcher())
+    (preference === 'auto' && supportsCloseWatcher() && !isIOS())
   ) {
     try {
       return new CloseWatcherAdapter();

@@ -64,6 +64,21 @@ export class CloseWatcherAdapter implements Adapter {
 }
 
 /**
+ * Check whether this is an iPhone or iPad, in any browser (they all use WebKit).
+ *
+ * CloseWatcher exists there since iOS 27.3, but its only documented close
+ * request is the Escape key of an attached keyboard, not the back gesture.
+ */
+export function isIOS(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return (
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    // iPadOS identifies itself as a Mac, but Macs have no touchscreen
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
+/**
  * Check whether the current environment supports the CloseWatcher API.
  */
 export function supportsCloseWatcher(): boolean {

@@ -10,9 +10,10 @@ const BD_STATE_KEY = '__back_dismiss_depth';
 /**
  * How long to wait for the `popstate` of our own traversal. The browser can
  * drop a traversal (e.g. when another navigation starts), so we can't wait
- * for it forever.
+ * for it forever. Giving up too early on a slow device would let the late
+ * traversal close a new overlay, so this is generous.
  */
-const TRAVERSAL_TIMEOUT_MS = 300;
+const TRAVERSAL_TIMEOUT_MS = 1000;
 
 // ---------------------------------------------------------------------------
 // Shared history bookkeeping

@@ -6,10 +6,20 @@ import { backDismiss } from '../src/svelte/back-dismiss-action';
 
 const DEPTH_KEY = '__back_dismiss_depth';
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
+// Many short waits instead of one long one: on a busy machine, a single timer
+// can fire before the history events that were queued ahead of it.
+async function settle() {
+  for (let i = 0; i < 10; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+}
 
 async function pressBack() {
+  const popped = new Promise((resolve) =>
+    window.addEventListener('popstate', resolve, { once: true }),
+  );
   window.history.back();
+  await popped;
   await settle();
 }
 
@@ -150,8 +160,12 @@ describe.each([
       await pressBack();
     }
 
+    // pressBack() adds listeners of its own, all with `once`
     const count = (spy: { mock: { calls: unknown[][] } }) =>
-      spy.mock.calls.filter(([type]) => type === 'popstate').length;
+      spy.mock.calls.filter(
+        ([type, , options]) =>
+          type === 'popstate' && !(options as { once?: boolean })?.once,
+      ).length;
     expect(count(add)).toBe(3);
     expect(count(remove)).toBe(3);
   });

@@ -42,6 +42,8 @@ export interface BackDismissConfig {
   /**
    * Preferred adapter strategy.
    * - `'auto'` — Use CloseWatcher if available, else History API (recommended).
+   *   iPhones and iPads always use the History API, because CloseWatcher
+   *   does not cover their back gesture.
    * - `'close-watcher'` — Force CloseWatcher (throws if unavailable).
    * - `'history'` — Force History API.
    * @default 'auto'

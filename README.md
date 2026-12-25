@@ -25,7 +25,7 @@ Now the back button closes the overlay. On every device, every browser. ✅
 
 ## Features
 
-- 🌍 **Universal browser support** — Uses [CloseWatcher API](https://developer.mozilla.org/en-US/docs/Web/API/CloseWatcher) where available, falls back to History API
+- 🌍 **Universal browser support** — Uses [CloseWatcher API](https://developer.mozilla.org/en-US/docs/Web/API/CloseWatcher) where it covers the back button, falls back to History API
 - ⚡ **Tiny** — ~2KB min+gzip, zero dependencies
 - 📱 **Mobile-first** — Built for Android back button, iOS gestures, and desktop Escape key
 - 🪆 **Nested overlays** — Automatic LIFO stack (sidebar → modal → dialog → back × 3)
@@ -482,7 +482,7 @@ BackDismiss.clear();
 
 `back-dismiss` uses a **tiered strategy** to intercept the back button:
 
-1. **[CloseWatcher API](https://developer.mozilla.org/en-US/docs/Web/API/CloseWatcher)** (preferred) — A W3C standard that intercepts platform "close" signals (Android back button, Escape key) without polluting browser history. Supported in Chrome 120+, Safari 26.2+, Firefox 147+.
+1. **[CloseWatcher API](https://developer.mozilla.org/en-US/docs/Web/API/CloseWatcher)** (preferred) — A W3C standard that intercepts platform "close" signals (Android back button, Escape key) without polluting browser history. Supported in Chrome 126+, Firefox 149+ and Safari 27.3+. Not used on iPhone and iPad, where it isn't triggered by the back gesture as far as we know.
 
 2. **[History API](https://developer.mozilla.org/en-US/docs/Web/API/History_API)** (fallback) — Pushes a dummy history entry when an overlay opens. When the user presses back, `popstate` fires and the overlay closes. Works in all browsers. Carefully preserves existing `history.state` to avoid breaking framework routers.
 
@@ -490,9 +490,10 @@ BackDismiss.clear();
 
 | Browser | Method Used |
 |---|---|
-| Chrome 120+ / Edge / Opera | CloseWatcher |
-| Safari 26.2+ (iOS & macOS) | CloseWatcher |
-| Firefox 147+ | CloseWatcher |
+| Chrome 126+ / Edge / Opera (desktop & Android) | CloseWatcher |
+| Firefox 149+ (desktop & Android) | CloseWatcher |
+| Safari 27.3+ (macOS) | CloseWatcher |
+| All browsers on iPhone and iPad | History API |
 | Older browsers | History API fallback |
 
 ## License
