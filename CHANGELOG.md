@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.1](https://github.com/mgonline86/back-dismiss/compare/v0.3.0...v0.3.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* make back-button handling reliable and switch to npm trusted publishing ([d121473](https://github.com/mgonline86/back-dismiss/commit/d12147340ad50944be237a69a9b5504f3d699957))
+* make history cleanup reliable and keep working after onClose errors ([c6e52d2](https://github.com/mgonline86/back-dismiss/commit/c6e52d222879679852ef2c822cf1d5a8d9a5d847))
+* share one overlay stack between all package entry points ([6b499e7](https://github.com/mgonline86/back-dismiss/commit/6b499e736a754b05110b7217cbf56a23a946fb6a))
+* use the History API on iPhone and iPad ([6d639d2](https://github.com/mgonline86/back-dismiss/commit/6d639d20477a05cbb6bf8a3b223d12f869b959a4))
+
 ## [0.3.0](https://github.com/mgonline86/back-dismiss/compare/v0.2.6...v0.3.0) (2026-10-19)
 
 
