@@ -2,285 +2,385 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>back-dismiss — Local Test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>back-dismiss: make the mobile Back button close overlays</title>
+  <meta name="description" content="A tiny JavaScript library that makes the mobile Back button close menus, dialogs and sheets instead of leaving the page. Try it live.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f45e0'/%3E%3Cpath d='M20 8 10 16l10 8z' fill='%23fff'/%3E%3C/svg%3E">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --ink: #12151c;
+      --muted: #59606e;
+      --line: #dde0e7;
+      --accent: #1f45e0;
+      --accent-ink: #ffffff;
+      --mark: #e3e9ff;
+      --stage: #1f45e0;
+      --stage-off: #5b4a4a;
+      --sans: "Avenir Next", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+      --ease: cubic-bezier(.2, .8, .2, 1);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e1016;
+        --surface: #171a22;
+        --ink: #eef0f5;
+        --muted: #a0a7b6;
+        --line: #2a2f3b;
+        --accent: #8ea4ff;
+        --accent-ink: #0e1016;
+        --mark: #232c52;
+        --stage: #1a2f8f;
+        --stage-off: #3d3232;
+      }
+    }
 
+    *, *::before, *::after { box-sizing: border-box; }
+    body, h1, h2, h3, p, ul, ol, pre, table { margin: 0; padding: 0; }
+    ul, ol { list-style: none; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #f5f5f5;
-      color: #1a1a1a;
-      padding: 20px;
-      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font: 400 1.0625rem/1.55 var(--sans);
+      -webkit-font-smoothing: antialiased;
     }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    a { color: inherit; text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+    [hidden] { display: none !important; }
 
-    h1 { font-size: 1.4rem; margin-bottom: 4px; }
-    .subtitle { color: #666; font-size: 0.9rem; margin-bottom: 24px; }
+    .wrap { width: min(100% - 2.5rem, 75rem); margin-inline: auto; }
+    h1, h2 { font-weight: 700; letter-spacing: -.03em; line-height: 1.05; text-wrap: balance; }
+    h1 { font-size: clamp(2.5rem, 1.6rem + 3.4vw, 4rem); }
+    h2 { font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.375rem); }
+    .muted { color: var(--muted); }
+    .name { white-space: nowrap; }
 
-    .test-card {
-      background: white;
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 12px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    }
-    .test-card h2 { font-size: 1rem; margin-bottom: 4px; }
-    .test-card p { font-size: 0.85rem; color: #666; margin-bottom: 12px; }
+    /* Header */
+    .site { display: flex; align-items: center; justify-content: space-between; padding-block: 1.25rem; }
+    .brand { display: flex; align-items: center; gap: .625rem; font-weight: 650; letter-spacing: -.01em; }
+    .brand svg { width: 1.75rem; height: 1.75rem; }
+    .site nav { display: flex; gap: 1.5rem; }
+    .site nav a { text-decoration: none; color: var(--muted); padding-block: .5rem; }
+    .site nav a:hover { color: var(--ink); text-decoration: underline; }
 
-    button {
-      background: #2563eb;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 20px;
-      font-size: 0.95rem;
-      cursor: pointer;
-      width: 100%;
-      -webkit-tap-highlight-color: transparent;
-    }
-    button:active { background: #1d4ed8; }
-    button.secondary {
-      background: #e5e7eb;
-      color: #374151;
-    }
-    button.secondary:active { background: #d1d5db; }
-    button.danger {
-      background: #ef4444;
-    }
+    /* Hero */
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 3.5rem; align-items: center; padding-block: 1.5rem 6rem; }
+    .lede { margin-top: 1.5rem; font-size: 1.1875rem; color: var(--muted); max-width: 32rem; }
+    .install { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 2rem; padding: .5rem .5rem .5rem 1.125rem; max-width: 26rem; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+    .install code { font: 500 .9375rem var(--mono); overflow-x: auto; white-space: nowrap; }
+    .copy { flex: none; min-height: 2.75rem; padding: 0 1rem; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: .9375rem; }
+    .copy:hover { filter: brightness(1.08); }
+    .facts { margin-top: 1.25rem; font-size: .9375rem; color: var(--muted); max-width: 26rem; }
 
-    /* Status bar */
-    #status {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: #1a1a1a;
-      color: #4ade80;
-      font-family: monospace;
-      font-size: 0.8rem;
-      padding: 8px 16px;
-      z-index: 9999;
-    }
-    #status span { color: #facc15; }
+    /* Stage */
+    .stage { --stage-now: var(--stage); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.5rem 2.25rem; padding: 2rem; border-radius: 28px; background: var(--stage-now); color: #fff; transition: background-color .4s; }
+    .stage[data-mode="without"] { --stage-now: var(--stage-off); }
+    .stage :focus-visible { outline-color: #fff; }
 
-    /* Overlay backdrop */
-    .overlay-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.5);
-      z-index: 100;
-      animation: fadeIn 0.2s ease;
-    }
-    .overlay-backdrop.active { display: block; }
+    .modes { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 14px; background: rgb(0 0 0 / .24); }
+    .modes label { position: relative; display: grid; place-items: center; min-height: 2.75rem; padding: .25rem .5rem; border-radius: 10px; font-weight: 600; font-size: .9375rem; text-align: center; cursor: pointer; }
+    .modes input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .modes label:has(:checked) { background: #fff; color: #12151c; }
+    .modes label:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 2px; }
 
-    /* Modal */
-    .modal {
-      position: fixed;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      background: white;
-      border-radius: 16px;
-      padding: 24px;
-      width: min(90vw, 360px);
-      z-index: 150;
-      display: none;
-      animation: slideUp 0.25s ease;
-    }
-    .modal.active { display: block; }
-    .modal h3 { margin-bottom: 8px; }
-    .modal p { color: #666; font-size: 0.9rem; margin-bottom: 16px; }
+    .side { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+    .side h2 { font-size: 1rem; letter-spacing: 0; font-weight: 600; opacity: .85; }
+    .stack { display: flex; flex-direction: column-reverse; gap: 6px; margin-top: .75rem; }
+    .stack li { display: flex; align-items: center; height: 2.875rem; padding-inline: .875rem; border-radius: 10px; background: rgb(255 255 255 / .16); font-weight: 550; animation: drop .32s var(--ease); }
+    .stack .top { background: #fff; color: #12151c; }
+    .stack .slot { background: none; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .16); animation: none; }
+    @keyframes drop { from { opacity: 0; transform: translateY(-14px); } }
+    .next { margin-top: 1rem; min-height: 3.25rem; font-size: 1.0625rem; line-height: 1.4; }
+    .next strong { display: block; }
+    .try { margin-top: 1.25rem; align-self: flex-start; min-height: 2.75rem; padding: 0 1.125rem; border-radius: 10px; border: 1.5px solid rgb(255 255 255 / .55); font-weight: 600; font-size: .9375rem; }
+    .try:hover { background: rgb(255 255 255 / .12); }
+    .hint { margin-top: 1rem; font-size: .875rem; line-height: 1.45; opacity: .85; }
 
-    /* Side menu */
-    .side-menu {
-      position: fixed;
-      top: 0;
-      left: 0;
-      bottom: 0;
-      width: min(80vw, 300px);
-      background: white;
-      z-index: 101;
-      padding: 24px;
-      display: none;
-      animation: slideRight 0.25s ease;
-      box-shadow: 4px 0 20px rgba(0,0,0,0.15);
-    }
-    .side-menu.active { display: block; }
-    .side-menu h3 { margin-bottom: 16px; }
-    .side-menu .menu-item {
-      padding: 14px 0;
-      border-bottom: 1px solid #eee;
-      font-size: 0.95rem;
-      cursor: pointer;
-    }
-    .side-menu .menu-item:active { color: #2563eb; }
+    /* Phone */
+    .phone { width: 18.5rem; padding: 9px; border-radius: 42px; background: #0b0c10; box-shadow: 0 30px 60px -20px rgb(0 0 0 / .55); }
+    .screen { position: relative; height: 35rem; overflow: hidden; border-radius: 34px; background: #fbfaf7; color: #1d1a16; display: flex; flex-direction: column; font-size: .9375rem; line-height: 1.4; color-scheme: light; }
+    .screen :focus-visible { outline-color: #1f45e0; }
+    .viewport { position: relative; flex: 1; overflow: hidden; }
+    .view { position: absolute; inset: 0; padding: 1rem; overflow: hidden; }
+    .bar { display: flex; align-items: center; gap: .375rem; margin: -.375rem -.5rem .75rem; }
+    .bar b { font-size: 1.0625rem; letter-spacing: -.01em; }
+    .icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; }
+    .icon:hover { background: rgb(0 0 0 / .06); }
+    .icon svg { width: 1.375rem; height: 1.375rem; }
+    .view h3 { font-size: 1.375rem; line-height: 1.15; letter-spacing: -.02em; margin-bottom: .75rem; }
 
-    /* Bottom sheet */
-    .bottom-sheet {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: white;
-      border-radius: 16px 16px 0 0;
-      padding: 20px 24px 40px;
-      z-index: 101;
-      display: none;
-      animation: slideSheetUp 0.3s ease;
-    }
-    .bottom-sheet.active { display: block; }
-    .bottom-sheet .handle {
-      width: 40px;
-      height: 4px;
-      background: #d1d5db;
-      border-radius: 2px;
-      margin: 0 auto 16px;
-    }
-    .bottom-sheet h3 { margin-bottom: 8px; }
-    .bottom-sheet p { color: #666; font-size: 0.9rem; margin-bottom: 16px; }
+    .drink { display: flex; align-items: center; gap: .875rem; width: 100%; padding: .625rem; margin-bottom: .5rem; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px #ebe7de; text-align: left; }
+    .drink:hover { box-shadow: 0 0 0 1px #c9c1b1; }
+    .cup { flex: none; display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 12px; background: var(--tint); }
+    .cup svg { width: 2rem; height: 2rem; }
+    .drink span { flex: 1; min-width: 0; }
+    .drink small { display: block; color: #6c6558; font-size: .8125rem; }
 
-    /* Confirm dialog (for nested test) */
-    .confirm-dialog {
-      position: fixed;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      background: white;
-      border-radius: 16px;
-      padding: 24px;
-      width: min(85vw, 320px);
-      z-index: 201;
-      display: none;
-      animation: slideUp 0.2s ease;
-    }
-    .confirm-dialog.active { display: block; }
-    .confirm-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.3);
-      z-index: 200;
-    }
-    .confirm-backdrop.active { display: block; }
+    .scrim { position: absolute; inset: 0; background: rgb(20 16 10 / .48); opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+    .layer { position: absolute; background: #fff; visibility: hidden; transition: transform .34s var(--ease), opacity .2s, visibility .34s; }
+    .open > .scrim { opacity: 1; visibility: visible; }
+    /* Visible at once, because focus can't move into a hidden element */
+    .open > .layer { visibility: visible; transform: none; opacity: 1; transition: transform .34s var(--ease), opacity .2s; }
+    .overlay { position: absolute; inset: 0; pointer-events: none; }
+    .overlay.open { pointer-events: auto; }
+    .drawer { inset: 0 auto 0 0; width: 80%; padding: 1.25rem .75rem; transform: translateX(-102%); border-radius: 0 22px 22px 0; }
+    .sheet { inset: auto 0 0; padding: 1.25rem 1.125rem 1.125rem; transform: translateY(102%); border-radius: 22px 22px 0 0; }
+    .dialog { left: 1.125rem; right: 1.125rem; top: 50%; translate: 0 -50%; padding: 1.25rem; border-radius: 20px; transform: scale(.94); opacity: 0; }
+    .layer h4 { margin: 0 0 .375rem; font-size: 1.1875rem; letter-spacing: -.015em; line-height: 1.2; }
+    .layer p { color: #6c6558; margin-bottom: 1rem; }
+    .drawer h4 { padding: 0 .75rem .625rem; }
+    .row { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 2.875rem; padding-inline: .75rem; border-radius: 12px; text-align: left; font-weight: 550; }
+    .row:hover { background: #f4f1ea; }
+    .row svg { width: 1rem; height: 1rem; opacity: .45; }
+    .btns { display: flex; gap: .5rem; }
+    .btn { flex: 1; min-height: 2.75rem; padding-inline: .5rem; border-radius: 12px; background: #efebe2; font-weight: 600; }
+    .btn.main { background: #1d1a16; color: #fff; }
 
-    .btn-row { display: flex; gap: 8px; margin-top: 12px; }
-    .btn-row button { flex: 1; }
+    .away { background: #fff; display: flex; flex-direction: column; justify-content: center; gap: .75rem; }
+    .away h3 { margin: 0; font-size: 1.5rem; }
+    .away p { color: #5d5d5d; }
+    .away .btn { flex: none; margin-top: .5rem; }
 
-    /* Log area */
-    #log {
-      margin-top: 12px;
-      margin-bottom: 60px;
-      background: #1a1a1a;
-      color: #e5e7eb;
-      border-radius: 12px;
-      padding: 12px 16px;
-      font-family: monospace;
-      font-size: 0.75rem;
-      max-height: 200px;
-      overflow-y: auto;
+    .navbar { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; justify-items: center; height: 3.75rem; padding-inline: .625rem; background: #fff; border-top: 1px solid #ebe7de; color: #1d1a16; }
+    .navbar svg { width: 1.125rem; height: 1.125rem; }
+    .navbar > svg { opacity: .28; }
+    .back { position: relative; display: flex; align-items: center; justify-content: center; gap: .375rem; min-width: 4.875rem; height: 2.5rem; border-radius: 99px; background: #1f45e0; color: #fff; font-weight: 650; font-size: .875rem; }
+    .back svg { width: .8125rem; height: .8125rem; }
+    .back:active { transform: scale(.95); }
+    .back.ready::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 2px #1f45e0; animation: ring 1.6s ease-out infinite; }
+    @keyframes ring { to { transform: scale(1.18, 1.35); opacity: 0; } }
+
+    /* Code */
+    section { padding-block: 5rem; border-top: 1px solid var(--line); }
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); gap: 3.5rem; align-items: start; }
+    .split .muted { margin-top: 1rem; max-width: 26rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: .25rem; margin-bottom: .75rem; }
+    .tabs button { min-height: 2.75rem; padding-inline: 1rem; border-radius: 10px; font-weight: 600; color: var(--muted); }
+    .tabs button:hover { color: var(--ink); }
+    .tabs [aria-selected="true"] { background: var(--mark); color: var(--ink); }
+    .code { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+    .code .copy { position: absolute; top: .625rem; right: .625rem; background: var(--mark); color: var(--ink); }
+    .code pre { padding: 1.5rem 0; min-height: 23rem; overflow-x: auto; font: 400 .9063rem/1.7 var(--mono); tab-size: 2; }
+    .code code { display: block; width: max-content; min-width: 100%; }
+    .code .ln { display: block; padding-inline: 1.5rem; min-height: 1.7em; }
+    .code .key { background: var(--mark); box-shadow: inset 3px 0 var(--accent); }
+
+    /* Support */
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: .9375rem 1rem .9375rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-weight: 600; }
+    thead th { color: var(--muted); font-weight: 500; font-size: .9375rem; }
+
+    /* Test bench */
+    .bench { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-bottom: 1rem; }
+    .bench button { min-height: 2.75rem; padding-inline: 1.125rem; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+    .bench button:disabled { opacity: .55; cursor: default; }
+    .log { height: 15rem; overflow-y: auto; padding: 1rem 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; font: 400 .875rem/1.8 var(--mono); }
+    .log time { color: var(--muted); margin-right: 1rem; }
+
+    footer { padding-block: 2.5rem 3.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .9375rem; }
+    footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; }
+
+    @media (max-width: 68rem) {
+      .hero { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; padding-bottom: 4rem; }
+      .stage { justify-content: center; grid-template-columns: auto minmax(0, 20rem); }
     }
-    #log .log-entry { padding: 3px 0; border-bottom: 1px solid #333; }
-    #log .log-entry:last-child { border-bottom: none; }
-    .log-time { color: #666; }
-    .log-action { color: #4ade80; }
-    .log-close { color: #f87171; }
-
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes slideUp { from { transform: translate(-50%, -40%); opacity: 0; } to { transform: translate(-50%, -50%); opacity: 1; } }
-    @keyframes slideRight { from { transform: translateX(-100%); } to { transform: translateX(0); } }
-    @keyframes slideSheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    @media (max-width: 52rem) {
+      .split { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+      section { padding-block: 3.5rem; }
+    }
+    @media (max-width: 40rem) {
+      .stage { grid-template-columns: minmax(0, 1fr); padding: 1rem; margin-inline: -.5rem; border-radius: 24px; }
+      .phone { width: min(100%, 20rem); margin-inline: auto; }
+      .side { padding: .5rem .5rem 1rem; }
+      .stack .slot { display: none; }
+      .code pre { min-height: 0; padding-top: 4rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
   </style>
 </head>
 <body>
 
-  <h1>🔙 back-dismiss</h1>
-  <p class="subtitle">Press Back (or Escape) to close overlays</p>
+  <header class="wrap site">
+    <span class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1f45e0"/><path d="M20 8 10 16l10 8z" fill="#fff"/></svg>
+      back-dismiss
+    </span>
+    <nav aria-label="Project links">
+      <a href="https://github.com/mgonline86/back-dismiss">GitHub</a>
+      <a href="https://www.npmjs.com/package/back-dismiss">npm</a>
+    </nav>
+  </header>
 
-  <!-- Test 1: Simple Modal -->
-  <div class="test-card">
-    <h2>1️⃣ Simple Modal</h2>
-    <p>Open, then press Back — modal should close, page stays.</p>
-    <button onclick="openModal()">Open Modal</button>
-  </div>
+  <main>
+    <div class="wrap hero">
+      <div>
+        <h1>Back closes the menu, not your page.</h1>
+        <p class="lede">On a phone, people press Back to close a menu or dialog. Without extra code, that can take them off your page. <span class="name">back-dismiss</span> makes Back close whatever is open on top.</p>
+        <div class="install">
+          <code id="installCmd">npm install back-dismiss</code>
+          <button class="copy" type="button" data-copy="installCmd">Copy</button>
+        </div>
+        <p class="facts">About 2 KB gzipped, with no dependencies. Works with React, Vue, Svelte, Angular and plain JavaScript.</p>
+      </div>
 
-  <!-- Test 2: Side Menu -->
-  <div class="test-card">
-    <h2>2️⃣ Side Menu</h2>
-    <p>Open, then press Back — menu should slide away.</p>
-    <button onclick="openSideMenu()">Open Side Menu</button>
-  </div>
+      <div class="stage" id="stage" data-mode="with">
+        <div class="modes" role="radiogroup" aria-label="Compare">
+          <label><input type="radio" name="mode" value="with" checked>With back-dismiss</label>
+          <label><input type="radio" name="mode" value="without">Without it</label>
+        </div>
 
-  <!-- Test 3: Bottom Sheet -->
-  <div class="test-card">
-    <h2>3️⃣ Bottom Sheet</h2>
-    <p>Open, then press Back — sheet should dismiss.</p>
-    <button onclick="openBottomSheet()">Open Bottom Sheet</button>
-  </div>
+        <div class="phone">
+          <div class="screen">
+            <div class="viewport">
+              <div class="view" id="app">
+                <div class="bar">
+                  <button class="icon" type="button" data-open="menu" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+                  <b>Pier Coffee</b>
+                </div>
+                <h3>What are you having?</h3>
+                <button class="drink" type="button" data-open="drink" data-drink="Flat white" style="--tint:#f0dfc8"><i class="cup"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 11h18v7a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7z" fill="#8a5a33"/><path d="M23 13h2a3 3 0 0 1 0 7h-2" fill="none" stroke="#8a5a33" stroke-width="2.4"/><ellipse cx="14" cy="11" rx="9" ry="2.6" fill="#fff4e3"/></svg></i><span><b>Flat white</b><small>Double shot, steamed milk</small></span></button>
+                <button class="drink" type="button" data-open="drink" data-drink="Iced matcha" style="--tint:#dcebcf"><i class="cup"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 8h16l-2 18a2 2 0 0 1-2 1.8h-8A2 2 0 0 1 10 26z" fill="#6f9a4b"/><path d="M8 8h16l-.7 6H8.7z" fill="#f3f8ec"/><path d="m18 12 3-9" stroke="#3f5f28" stroke-width="2" stroke-linecap="round"/></svg></i><span><b>Iced matcha</b><small>Oat milk, lightly sweet</small></span></button>
+                <button class="drink" type="button" data-open="drink" data-drink="Hibiscus tea" style="--tint:#f6d5dc"><i class="cup"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 8h16l-2 18a2 2 0 0 1-2 1.8h-8A2 2 0 0 1 10 26z" fill="#c23a5c"/><circle cx="14" cy="14" r="2.6" fill="#fff" opacity=".55"/><circle cx="19" cy="19" r="2.2" fill="#fff" opacity=".4"/></svg></i><span><b>Hibiscus tea</b><small>Cold brewed, no caffeine</small></span></button>
+                <button class="drink" type="button" data-open="drink" data-drink="Cardamom bun" style="--tint:#f3e3b8"><i class="cup"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="#c98a3c"/><path d="M16 16a3 3 0 0 1 3-3 5 5 0 0 1 0 9 7 7 0 0 1-9-7 8 8 0 0 1 8-7" fill="none" stroke="#7d4f1c" stroke-width="2" stroke-linecap="round"/></svg></i><span><b>Cardamom bun</b><small>Baked this morning</small></span></button>
+              </div>
 
-  <!-- Test 4: Nested Overlays -->
-  <div class="test-card">
-    <h2>4️⃣ Nested Overlays (LIFO)</h2>
-    <p>Opens menu → modal → confirm. Each Back closes the topmost one.</p>
-    <button onclick="openNestedTest()">Start Nested Test</button>
-  </div>
+              <div class="overlay" id="menu" data-label="Menu">
+                <div class="scrim" data-close="menu"></div>
+                <div class="layer drawer" role="dialog" aria-label="Menu">
+                  <h4>Menu</h4>
+                  <button class="row" type="button" data-close="menu">Drinks</button>
+                  <button class="row" type="button" data-open="settings">Settings<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+                  <button class="row" type="button" data-close="menu">Close menu</button>
+                </div>
+              </div>
 
-  <!-- Test 5: Rapid toggle -->
-  <div class="test-card">
-    <h2>5️⃣ Rapid Open/Close</h2>
-    <p>Tap rapidly. History stack should stay clean.</p>
-    <button onclick="rapidToggle()">Rapid Toggle (5×)</button>
-  </div>
+              <div class="overlay" id="drink" data-label="Item">
+                <div class="scrim" data-close="drink"></div>
+                <div class="layer sheet" role="dialog" aria-labelledby="drinkName">
+                  <h4 id="drinkName">Flat white</h4>
+                  <p>Ready in about five minutes.</p>
+                  <div class="btns">
+                    <button class="btn" type="button" data-close="drink">Not now</button>
+                    <button class="btn main" type="button" data-close="drink">Add to order</button>
+                  </div>
+                </div>
+              </div>
 
-  <!-- Log -->
-  <div id="log"></div>
+              <div class="overlay" id="settings" data-label="Settings">
+                <div class="scrim" data-close="settings"></div>
+                <div class="layer dialog" role="dialog" aria-label="Settings">
+                  <h4>Settings</h4>
+                  <p>Signed in as Sam.</p>
+                  <div class="btns">
+                    <button class="btn" type="button" data-close="settings">Done</button>
+                    <button class="btn main" type="button" data-open="confirm">Sign out</button>
+                  </div>
+                </div>
+              </div>
 
-  <!-- Overlays -->
-  <div class="overlay-backdrop" id="backdrop" onclick="closeTopOverlay()"></div>
+              <div class="overlay" id="confirm" data-label="Confirmation">
+                <div class="scrim" data-close="confirm"></div>
+                <div class="layer dialog" role="alertdialog" aria-label="Sign out?">
+                  <h4>Sign out?</h4>
+                  <p>Your order will be cleared.</p>
+                  <div class="btns">
+                    <button class="btn" type="button" data-close="confirm">Stay</button>
+                    <button class="btn main" type="button" data-close="confirm">Sign out</button>
+                  </div>
+                </div>
+              </div>
 
-  <div class="modal" id="modal">
-    <h3>Modal</h3>
-    <p>This is a simple modal dialog. Press your device's <strong>Back button</strong> or <strong>Escape</strong> to close it.</p>
-    <button class="secondary" onclick="closeModal()">Close (X button)</button>
-  </div>
+              <div class="view away" id="away" hidden>
+                <h3 id="awayTitle" tabindex="-1"></h3>
+                <p id="awayText"></p>
+                <button class="btn main" type="button" id="returnBtn">Return to Pier Coffee</button>
+              </div>
+            </div>
+            <div class="navbar">
+              <button class="back" type="button" id="backBtn"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M10 1 2 6l8 5z" fill="currentColor"/></svg>Back</button>
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="9" r="6.5"/></svg>
+              <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="2"/></svg>
+            </div>
+          </div>
+        </div>
 
-  <div class="side-menu" id="sideMenu">
-    <h3>☰ Menu</h3>
-    <div class="menu-item" onclick="log('Tapped Home', 'action')">🏠 Home</div>
-    <div class="menu-item" onclick="log('Tapped Profile', 'action')">👤 Profile</div>
-    <div class="menu-item" onclick="log('Tapped Settings', 'action')">⚙️ Settings</div>
-    <div class="menu-item" onclick="openModalFromMenu()">📦 Open Modal (nested test)</div>
-    <div style="margin-top: 20px;">
-      <button class="secondary" onclick="closeSideMenu()">Close Menu</button>
+        <div class="side">
+          <h2>What Back sees</h2>
+          <ol class="stack" id="stack"></ol>
+          <p class="next" aria-live="polite">Next Back press <strong id="next"></strong></p>
+          <button class="try" type="button" id="openAll">Open three layers</button>
+          <p class="hint">Press Back on the phone. While something is open, your own browser's Back button or gesture works too.</p>
+        </div>
+      </div>
     </div>
-  </div>
 
-  <div class="bottom-sheet" id="bottomSheet">
-    <div class="handle"></div>
-    <h3>Share</h3>
-    <p>Choose how to share this page:</p>
-    <button class="secondary" onclick="log('Copy link clicked', 'action')">📋 Copy Link</button>
-    <div style="height:8px"></div>
-    <button class="secondary" onclick="log('Share via... clicked', 'action')">📤 Share via...</button>
-    <div style="height:8px"></div>
-    <button class="danger" onclick="closeBottomSheet()">Cancel</button>
-  </div>
+    <section>
+      <div class="wrap split">
+        <div>
+          <h2>One line per overlay</h2>
+          <p class="muted">Tell <span class="name">back-dismiss</span> when an overlay is open and how to close it. It also cleans up when you close the overlay yourself.</p>
+          <p class="muted">Using Angular or a UI library? The <a href="https://github.com/mgonline86/back-dismiss#readme">README</a> has examples.</p>
+        </div>
+        <div>
+          <div class="tabs" role="tablist" aria-label="Framework" id="tabs"></div>
+          <div class="code" role="tabpanel" id="panel" aria-labelledby="tab-0">
+            <pre tabindex="0"><code id="code"></code></pre>
+            <button class="copy" type="button" data-copy="code">Copy</button>
+          </div>
+        </div>
+      </div>
+    </section>
 
-  <div class="confirm-backdrop" id="confirmBackdrop"></div>
-  <div class="confirm-dialog" id="confirmDialog">
-    <h3>Are you sure?</h3>
-    <p style="color:#666;font-size:0.9rem;">This action cannot be undone.</p>
-    <div class="btn-row">
-      <button class="secondary" onclick="closeConfirmDialog()">Cancel</button>
-      <button class="danger" onclick="closeConfirmDialog()">Delete</button>
+    <section>
+      <div class="wrap split">
+        <div>
+          <h2>It picks the right browser feature</h2>
+          <p class="muted">CloseWatcher is the browser's own way to handle Back and Escape. Where it doesn't cover the back gesture, or doesn't exist, <span class="name">back-dismiss</span> uses the History API.</p>
+          <p class="muted">This page always uses the History API, so that your browser's Back button works on a computer too.</p>
+        </div>
+        <table>
+          <thead><tr><th scope="col">Browser</th><th scope="col">Uses</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Chrome, Edge and Opera 126+</th><td>CloseWatcher</td></tr>
+            <tr><th scope="row">Firefox 149+</th><td>CloseWatcher</td></tr>
+            <tr><th scope="row">Safari 27.3+ on Mac</th><td>CloseWatcher</td></tr>
+            <tr><th scope="row">iPhone and iPad, any browser</th><td>History API</td></tr>
+            <tr><th scope="row">Older browsers</th><td>History API</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap split">
+        <div>
+          <h2>Try to break it</h2>
+          <p class="muted">Opens and closes the menu five times in a row, then checks that nothing is left behind. The log shows everything that happens on the phone above.</p>
+        </div>
+        <div>
+          <div class="bench">
+            <button type="button" id="stress">Run the test</button>
+            <span id="result" role="status"></span>
+          </div>
+          <ol class="log" id="log" tabindex="0" aria-label="Event log"></ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>MIT licensed</span>
+      <span>Found a problem? <a href="https://github.com/mgonline86/back-dismiss/issues">Open an issue</a></span>
     </div>
-  </div>
-
-  <!-- Status bar -->
-  <div id="status">
-    Stack depth: <span id="depthDisplay">0</span> | Adapter: <span id="adapterDisplay">—</span>
-  </div>
+  </footer>
 
   <!-- Library inlined (copy of dist/back-dismiss.min.js) — no external files needed -->
   <script>
@@ -288,132 +388,274 @@
     if(typeof window!=="undefined"){window.BackDismiss=BackDismissLib.BackDismiss;}
   </script>
   <script>
-    // --- Logging ---
-    function log(message, type = 'action') {
-      const el = document.getElementById('log');
-      const now = new Date().toLocaleTimeString();
-      const cls = type === 'close' ? 'log-close' : 'log-action';
-      el.innerHTML = `<div class="log-entry"><span class="log-time">${now}</span> <span class="${cls}">${message}</span></div>` + el.innerHTML;
-      updateStatus();
-    }
+    const $ = (id) => document.getElementById(id);
 
-    function updateStatus() {
-      document.getElementById('depthDisplay').textContent = BackDismiss.depth();
-      // Detect which adapter is being used
-      const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      const hasCloseWatcher = 'CloseWatcher' in window && !isIOS;
-      document.getElementById('adapterDisplay').textContent = hasCloseWatcher ? 'CloseWatcher' : 'History API';
-    }
-    updateStatus();
+    // The History API lets the browser's Back button work on computers too,
+    // and lets the on-screen Back button trigger a real back navigation.
+    BackDismiss.configure({ adapter: 'history' });
 
-    // --- Simple Modal ---
-    function openModal() {
-      document.getElementById('modal').classList.add('active');
-      document.getElementById('backdrop').classList.add('active');
-      BackDismiss.push(() => closeModal());
-      log('Opened modal', 'action');
-    }
+    // --- Phone -------------------------------------------------------------
+    const open = []; // open overlays, topmost last: { id, entry, opener }
+    let mode = 'with';
+    let guard = null; // "without" mode: catches Back so this demo page stays
 
-    function closeModal() {
-      document.getElementById('modal').classList.remove('active');
-      document.getElementById('backdrop').classList.remove('active');
-      BackDismiss.pop();
-      log('Closed modal', 'close');
-    }
+    const label = (id) => $(id).dataset.label;
 
-    // --- Side Menu ---
-    function openSideMenu() {
-      document.getElementById('sideMenu').classList.add('active');
-      document.getElementById('backdrop').classList.add('active');
-      BackDismiss.push(() => closeSideMenu());
-      log('Opened side menu', 'action');
-    }
-
-    function closeSideMenu() {
-      document.getElementById('sideMenu').classList.remove('active');
-      // Only hide backdrop if no other overlay is using it
-      if (BackDismiss.depth() <= 1) {
-        document.getElementById('backdrop').classList.remove('active');
+    function show(id, opener) {
+      if (open.some((o) => o.id === id)) return;
+      const item = { id, opener, entry: null };
+      if (mode === 'with') {
+        item.entry = BackDismiss.push(() => hide(id, 'Back'));
+      } else if (!guard) {
+        guard = BackDismiss.push(() => { guard = null; leave(); });
       }
-      BackDismiss.pop();
-      log('Closed side menu', 'close');
+      open.push(item);
+      $(id).classList.add('open');
+      log(`${label(id)} opened`);
+      render();
+      $(id).querySelector('button').focus({ preventScroll: true });
     }
 
-    // --- Bottom Sheet ---
-    function openBottomSheet() {
-      document.getElementById('bottomSheet').classList.add('active');
-      document.getElementById('backdrop').classList.add('active');
-      BackDismiss.push(() => closeBottomSheet());
-      log('Opened bottom sheet', 'action');
+    function hide(id, how) {
+      const index = open.findIndex((o) => o.id === id);
+      if (index === -1) return;
+      const [item] = open.splice(index, 1);
+      $(id).classList.remove('open');
+      item.entry?.dismiss();
+      if (open.length === 0 && guard) { guard.dismiss(); guard = null; }
+      log(`${label(id)} closed by ${how}`);
+      render();
+      item.opener?.focus({ preventScroll: true });
     }
 
-    function closeBottomSheet() {
-      document.getElementById('bottomSheet').classList.remove('active');
-      document.getElementById('backdrop').classList.remove('active');
-      BackDismiss.pop();
-      log('Closed bottom sheet', 'close');
+    function leave() {
+      const lost = open.map((o) => label(o.id));
+      open.splice(0).forEach((o) => $(o.id).classList.remove('open'));
+      $('awayTitle').textContent = lost.length ? 'Oops, you left the page' : 'You left the page';
+      $('awayText').textContent = lost.length
+        ? 'You only wanted to close what was on top. Instead, Back took you out of Pier Coffee.'
+        : 'Nothing was open, so Back did its normal job.';
+      $('away').hidden = false;
+      log(lost.length ? `Back left the page with ${lost.length} open` : 'Back left the page');
+      render();
+      $('awayTitle').focus({ preventScroll: true });
     }
 
-    // --- Nested Test ---
-    function openNestedTest() {
-      openSideMenu();
+    function comeBack() {
+      $('away').hidden = true;
+      render();
     }
 
-    function openModalFromMenu() {
-      document.getElementById('modal').classList.add('active');
-      BackDismiss.push(() => closeNestedModal());
-      log('Opened modal from menu (depth: ' + BackDismiss.depth() + ')', 'action');
-
-      // Auto-open confirm dialog after 500ms
-      setTimeout(() => {
-        document.getElementById('confirmDialog').classList.add('active');
-        document.getElementById('confirmBackdrop').classList.add('active');
-        BackDismiss.push(() => closeConfirmDialog());
-        log('Opened confirm dialog (depth: ' + BackDismiss.depth() + ')', 'action');
-      }, 500);
+    function pressBack() {
+      if (!$('away').hidden) return;
+      if (open.length) history.back();
+      else leave();
     }
 
-    function closeNestedModal() {
-      document.getElementById('modal').classList.remove('active');
-      BackDismiss.pop();
-      log('Closed nested modal', 'close');
+    function render() {
+      const away = !$('away').hidden;
+      // Only the topmost layer can be used
+      ['app', 'menu', 'drink', 'settings', 'confirm'].forEach((id) => {
+        const top = open.length ? open[open.length - 1].id : 'app';
+        $(id).inert = away || id !== top;
+      });
+      $('backBtn').classList.toggle('ready', open.length > 0);
+      $('backBtn').disabled = away;
+
+      const rows = away ? [] : ['Page', ...(mode === 'with' ? open.map((o) => label(o.id)) : [])];
+      const list = $('stack');
+      for (let i = 0; i < 4; i++) {
+        const li = list.children[i] ?? list.appendChild(document.createElement('li'));
+        li.textContent = rows[i] ?? '';
+        li.className = i >= rows.length ? 'slot' : i === rows.length - 1 ? 'top' : '';
+        li.ariaHidden = i >= rows.length;
+      }
+
+      const top = open[open.length - 1];
+      $('next').textContent = away ? 'has nowhere to go'
+        : top && mode === 'with' ? `closes the ${label(top.id).toLowerCase()}`
+        : 'leaves the page';
     }
 
-    function closeConfirmDialog() {
-      document.getElementById('confirmDialog').classList.remove('active');
-      document.getElementById('confirmBackdrop').classList.remove('active');
-      BackDismiss.pop();
-      log('Closed confirm dialog', 'close');
+    function reset() {
+      while (open.length) hide(open[open.length - 1].id, 'reset');
+      comeBack();
     }
 
-    // --- Close topmost overlay (backdrop click) ---
-    function closeTopOverlay() {
-      const modal = document.getElementById('modal');
-      const sideMenu = document.getElementById('sideMenu');
-      const bottomSheet = document.getElementById('bottomSheet');
+    document.querySelector('.viewport').addEventListener('click', (event) => {
+      const target = event.target.closest('[data-open], [data-close]');
+      if (!target) return;
+      if (target.dataset.drink) $('drinkName').textContent = target.dataset.drink;
+      if (target.dataset.open) show(target.dataset.open, target);
+      else hide(target.dataset.close, 'tap');
+    });
+    $('backBtn').addEventListener('click', pressBack);
+    $('returnBtn').addEventListener('click', () => {
+      comeBack();
+      $('app').querySelector('button').focus({ preventScroll: true });
+    });
+    $('openAll').addEventListener('click', () => {
+      reset();
+      ['menu', 'settings', 'confirm'].forEach((id) =>
+        show(id, document.querySelector(`[data-open="${id}"]`)));
+    });
+    document.querySelectorAll('[name="mode"]').forEach((input) => {
+      input.addEventListener('change', () => {
+        reset();
+        mode = input.value;
+        $('stage').dataset.mode = mode;
+        log(mode === 'with' ? 'Switched back-dismiss on' : 'Switched back-dismiss off');
+        render();
+      });
+    });
 
-      if (modal.classList.contains('active')) closeModal();
-      else if (bottomSheet.classList.contains('active')) closeBottomSheet();
-      else if (sideMenu.classList.contains('active')) closeSideMenu();
+    // --- Test bench --------------------------------------------------------
+    function log(text) {
+      const li = document.createElement('li');
+      const time = document.createElement('time');
+      time.textContent = new Date().toLocaleTimeString();
+      li.append(time, text);
+      $('log').prepend(li);
+      if ($('log').children.length > 60) $('log').lastChild.remove();
     }
 
-    // --- Rapid Toggle ---
-    function rapidToggle() {
-      let count = 0;
-      const interval = setInterval(() => {
-        if (count >= 5) {
-          clearInterval(interval);
-          log('Rapid toggle complete. Stack depth: ' + BackDismiss.depth(), 'action');
-          return;
+    const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    $('stress').addEventListener('click', async ({ currentTarget }) => {
+      currentTarget.disabled = true;
+      $('result').textContent = 'Running';
+      reset();
+      const before = JSON.stringify(history.state);
+      for (let i = 0; i < 5; i++) {
+        const entry = BackDismiss.push(() => {});
+        $('menu').classList.add('open');
+        log('Test: menu opened');
+        await wait(120);
+        entry.dismiss();
+        $('menu').classList.remove('open');
+        log('Test: menu closed');
+        await wait(120);
+      }
+      await wait(300);
+      const clean = BackDismiss.depth() === 0 && JSON.stringify(history.state) === before;
+      $('result').textContent = clean
+        ? 'Passed. Nothing was left behind.'
+        : 'Failed. Something was left behind.';
+      currentTarget.disabled = false;
+    });
+
+    // --- Code samples ------------------------------------------------------
+    // Lines starting with ">" are highlighted
+    const samples = {
+      React: `
+import { useBackDismiss } from 'back-dismiss/react';
+
+function Menu({ open, onClose }) {
+> useBackDismiss(open, onClose);
+
+  if (!open) return null;
+  return (
+    <nav className="menu">
+      <button onClick={onClose}>Close</button>
+    </nav>
+  );
+}`,
+      Vue: `
+<script setup>
+import { ref } from 'vue';
+import { useBackDismiss } from 'back-dismiss/vue';
+
+const open = ref(false);
+>useBackDismiss(open, () => { open.value = false; });
+<\/script>
+
+<template>
+  <button @click="open = true">Menu</button>
+  <nav v-if="open">
+    <button @click="open = false">Close</button>
+  </nav>
+</template>`,
+      Svelte: `
+<script>
+  import { backDismiss } from 'back-dismiss/svelte';
+  let open = $state(false);
+<\/script>
+
+<button onclick={() => open = true}>Menu</button>
+
+{#if open}
+> <nav use:backDismiss={() => open = false}>
+    <button onclick={() => open = false}>Close</button>
+  </nav>
+{/if}`,
+      JavaScript: `
+import { BackDismiss } from 'back-dismiss';
+
+let entry;
+
+function openMenu() {
+  menu.hidden = false;
+> entry = BackDismiss.push(closeMenu);
+}
+
+function closeMenu() {
+  menu.hidden = true;
+  entry.dismiss();
+}`,
+    };
+
+    function selectTab(index, focus) {
+      const tabs = [...$('tabs').children];
+      tabs.forEach((tab, i) => {
+        tab.setAttribute('aria-selected', i === index);
+        tab.tabIndex = i === index ? 0 : -1;
+      });
+      if (focus) tabs[index].focus();
+      $('panel').setAttribute('aria-labelledby', tabs[index].id);
+      $('code').replaceChildren(...samples[tabs[index].textContent].trim().split('\n').map((line) => {
+        const row = document.createElement('span');
+        const key = line.startsWith('>');
+        row.className = key ? 'ln key' : 'ln';
+        // ">" takes the place of one space of indentation, if there is any
+        row.textContent = key ? line.replace(/^>( ?)/, (_, space) => (space ? '  ' : '')) : line;
+        return row;
+      }));
+    }
+    Object.keys(samples).forEach((name, i) => {
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.id = `tab-${i}`;
+      tab.textContent = name;
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-controls', 'panel');
+      tab.addEventListener('click', () => selectTab(i));
+      tab.addEventListener('keydown', (event) => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+        const count = Object.keys(samples).length;
+        if (step) selectTab((i + step + count) % count, true);
+      });
+      $('tabs').append(tab);
+    });
+    selectTab(0);
+
+    document.querySelectorAll('[data-copy]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        const source = $(button.dataset.copy);
+        const text = source.children.length
+          ? [...source.children].map((line) => line.textContent).join('\n')
+          : source.textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          button.textContent = 'Copied';
+        } catch {
+          button.textContent = 'Copy failed';
         }
-        openModal();
-        setTimeout(() => closeModal(), 100);
-        count++;
-      }, 250);
-      log('Starting rapid toggle test...', 'action');
-    }
+        setTimeout(() => { button.textContent = 'Copy'; }, 1600);
+      });
+    });
 
-    log('back-dismiss loaded! Adapter: ' + document.getElementById('adapterDisplay').textContent, 'action');
+    render();
+    log('Ready');
   </script>
 </body>
 </html>
