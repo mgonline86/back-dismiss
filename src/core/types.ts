@@ -42,6 +42,8 @@ export interface BackDismissConfig {
   /**
    * Preferred adapter strategy.
    * - `'auto'` — Use CloseWatcher if available, else History API (recommended).
+   *   iPhones and iPads always use the History API, because CloseWatcher
+   *   does not cover their back gesture.
    * - `'close-watcher'` — Force CloseWatcher (throws if unavailable).
    * - `'history'` — Force History API.
    * @default 'auto'
@@ -49,10 +51,8 @@ export interface BackDismissConfig {
   adapter?: 'auto' | 'close-watcher' | 'history';
 
   /**
-   * Prevent the app from exiting when `history.length <= 1`.
-   * Useful for standalone PWAs where a back press on the last entry
-   * would exit the app.
-   * @default false
+   * Has no effect. It is still accepted so that existing code keeps compiling.
+   * @deprecated Never implemented; will be removed in a future major version.
    */
   preventAppExit?: boolean;
 }

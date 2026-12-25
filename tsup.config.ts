@@ -1,44 +1,24 @@
 import { defineConfig } from 'tsup';
 
 export default defineConfig([
-  // Core (vanilla JS) — ESM + CJS
+  // Core + framework sub-exports — ESM + CJS.
+  // Built together with code splitting so that every entry shares a single
+  // manager. Separate builds would each get their own overlay stack.
   {
-    entry: { index: 'src/index.ts' },
+    entry: {
+      index: 'src/index.ts',
+      'react/index': 'src/react/index.ts',
+      'vue/index': 'src/vue/index.ts',
+      'svelte/index': 'src/svelte/index.ts',
+    },
     format: ['esm', 'cjs'],
+    splitting: true,
     dts: true,
     clean: true,
     minify: true,
     sourcemap: true,
     target: 'es2020',
-  },
-  // React sub-export — ESM + CJS
-  {
-    entry: { 'react/index': 'src/react/index.ts' },
-    format: ['esm', 'cjs'],
-    dts: true,
-    minify: true,
-    sourcemap: true,
-    target: 'es2020',
-    external: ['react'],
-  },
-  // Vue sub-export — ESM + CJS
-  {
-    entry: { 'vue/index': 'src/vue/index.ts' },
-    format: ['esm', 'cjs'],
-    dts: true,
-    minify: true,
-    sourcemap: true,
-    target: 'es2020',
-    external: ['vue'],
-  },
-  // Svelte sub-export — ESM + CJS
-  {
-    entry: { 'svelte/index': 'src/svelte/index.ts' },
-    format: ['esm', 'cjs'],
-    dts: true,
-    minify: true,
-    sourcemap: true,
-    target: 'es2020',
+    external: ['react', 'vue'],
   },
   // UMD/IIFE for CDN — single global `BackDismiss`
   {

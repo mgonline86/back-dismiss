@@ -3,19 +3,22 @@ import { BackDismiss } from '../src/core/manager';
 
 describe('BackDismiss Manager', () => {
   let pushStateSpy: ReturnType<typeof vi.spyOn>;
-  let backSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     // Force history adapter (no CloseWatcher in jsdom)
     BackDismiss.configure({ adapter: 'history' });
     BackDismiss.clear();
+    window.history.replaceState(null, ''); // start every test at depth 0
 
     pushStateSpy = vi.spyOn(window.history, 'pushState');
-    backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {});
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    // Remove the state override some tests put on the history object
+    delete (window.history as { state?: unknown }).state;
     BackDismiss.clear();
+    // Let the real history cleanup finish so it can't leak into the next test
+    await new Promise((resolve) => setTimeout(resolve, 30));
     vi.restoreAllMocks();
   });
 
@@ -184,9 +187,8 @@ describe('BackDismiss Manager', () => {
   });
 
   describe('configure()', () => {
-    it('should merge config', () => {
-      BackDismiss.configure({ preventAppExit: true });
-      // No direct way to read config, but it should not throw
+    it('should still accept the deprecated preventAppExit option', () => {
+      expect(() => BackDismiss.configure({ preventAppExit: true })).not.toThrow();
     });
 
     it('should allow switching adapters', () => {

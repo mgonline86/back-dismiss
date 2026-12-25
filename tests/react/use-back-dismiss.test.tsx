@@ -7,12 +7,16 @@ describe('useBackDismiss', () => {
   beforeEach(() => {
     BackDismiss.configure({ adapter: 'history' });
     BackDismiss.clear();
+    window.history.replaceState(null, ''); // start every test at depth 0
     vi.spyOn(window.history, 'pushState');
-    vi.spyOn(window.history, 'back').mockImplementation(() => {});
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    // Remove the state override some tests put on the history object
+    delete (window.history as { state?: unknown }).state;
     BackDismiss.clear();
+    // Let the real history cleanup finish so it can't leak into the next test
+    await new Promise((resolve) => setTimeout(resolve, 30));
     vi.restoreAllMocks();
   });
 
