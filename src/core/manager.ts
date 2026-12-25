@@ -24,7 +24,6 @@ interface StackEntry {
 
 let config: BackDismissConfig = {
   adapter: 'auto',
-  preventAppExit: false,
 };
 
 const stack: StackEntry[] = [];
@@ -111,8 +110,11 @@ function push(arg: PushArg): BackDismissEntry {
     // Guard: if onClose calls pop(), it should be a no-op since
     // the entry was already removed by the back button.
     isDismissing = true;
-    options.onClose();
-    isDismissing = false;
+    try {
+      options.onClose();
+    } finally {
+      isDismissing = false;
+    }
   };
 
   adapter.activate(handleDismiss, options.onCancel);
@@ -169,7 +171,7 @@ function depth(): number {
  *
  * @example
  * ```js
- * BackDismiss.configure({ adapter: 'history', preventAppExit: true });
+ * BackDismiss.configure({ adapter: 'history' });
  * ```
  */
 function configure(newConfig: Partial<BackDismissConfig>): void {

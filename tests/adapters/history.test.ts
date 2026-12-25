@@ -11,13 +11,18 @@ describe('HistoryAdapter', () => {
   beforeEach(() => {
     originalState = window.history.state;
     pushStateSpy = vi.spyOn(window.history, 'pushState');
-    backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {
+      // Like a browser, report that the traversal finished
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
     addEventSpy = vi.spyOn(window, 'addEventListener');
     removeEventSpy = vi.spyOn(window, 'removeEventListener');
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+    // Remove the state override some tests put on the history object
+    delete (window.history as { state?: unknown }).state;
     // Restore original state
     window.history.replaceState(originalState, '');
   });
@@ -96,7 +101,7 @@ describe('HistoryAdapter', () => {
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
-  it('should remove listener and call history.back() on deactivate', () => {
+  it('should remove listener and call history.back() on deactivate', async () => {
     const adapter = new HistoryAdapter(1);
     adapter.activate(vi.fn());
 
@@ -108,6 +113,7 @@ describe('HistoryAdapter', () => {
     });
 
     adapter.deactivate();
+    await Promise.resolve(); // history cleanup runs in a microtask
 
     expect(removeEventSpy).toHaveBeenCalledWith(
       'popstate',
@@ -116,7 +122,7 @@ describe('HistoryAdapter', () => {
     expect(backSpy).toHaveBeenCalledOnce();
   });
 
-  it('should not call history.back() on deactivate if state already popped', () => {
+  it('should not call history.back() on deactivate if state already popped', async () => {
     const adapter = new HistoryAdapter(1);
     adapter.activate(vi.fn());
 
@@ -128,11 +134,12 @@ describe('HistoryAdapter', () => {
     });
 
     adapter.deactivate();
+    await Promise.resolve(); // history cleanup runs in a microtask
 
     expect(backSpy).not.toHaveBeenCalled();
   });
 
-  it('should be idempotent — multiple deactivate calls are safe', () => {
+  it('should be idempotent — multiple deactivate calls are safe', async () => {
     const adapter = new HistoryAdapter(1);
     adapter.activate(vi.fn());
 
@@ -145,6 +152,7 @@ describe('HistoryAdapter', () => {
     adapter.deactivate();
     adapter.deactivate();
     adapter.deactivate();
+    await Promise.resolve(); // history cleanup runs in a microtask
 
     // history.back() should only be called once
     expect(backSpy).toHaveBeenCalledOnce();
