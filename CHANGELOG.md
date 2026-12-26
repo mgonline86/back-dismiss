@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/mgonline86/back-dismiss/compare/v0.3.1...v0.3.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* make the package easier to find on npm ([6a019a7](https://github.com/mgonline86/back-dismiss/commit/6a019a7f2c312371d2fa8fc87db838b11d79a647))
+
 ## [0.3.1](https://github.com/mgonline86/back-dismiss/compare/v0.3.0...v0.3.1) (2026-12-25)
 
 
