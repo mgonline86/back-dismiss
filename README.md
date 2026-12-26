@@ -7,7 +7,7 @@
 [![license](https://img.shields.io/npm/l/back-dismiss)](./LICENSE)
 [![Live Demo](https://img.shields.io/badge/Live-Demo-2563eb?style=flat&logo=safari)](https://mgonline86.github.io/back-dismiss/)
 
-A tiny (~2KB), zero-dependency library that intercepts the mobile back button (and Escape key) to close modals, drawers, and side menus — instead of navigating away from your page.
+A tiny (~2.3KB), zero-dependency library that intercepts the mobile back button (and Escape key) to close modals, drawers, and side menus — instead of navigating away from your page.
 
 ## The Problem
 
@@ -26,7 +26,7 @@ Now the back button closes the overlay. On every device, every browser. ✅
 ## Features
 
 - 🌍 **Universal browser support** — Uses [CloseWatcher API](https://developer.mozilla.org/en-US/docs/Web/API/CloseWatcher) where it covers the back button, falls back to History API
-- ⚡ **Tiny** — ~2KB min+gzip, zero dependencies
+- ⚡ **Tiny** — ~2.3KB min+gzip, zero dependencies
 - 📱 **Mobile-first** — Built for Android back button, iOS gestures, and desktop Escape key
 - 🪆 **Nested overlays** — Automatic LIFO stack (sidebar → modal → dialog → back × 3)
 - 🛡️ **Framework-safe** — Preserves router state (works with Next.js, Nuxt, React Router, etc.)

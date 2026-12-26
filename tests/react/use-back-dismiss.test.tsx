@@ -16,7 +16,9 @@ describe('useBackDismiss', () => {
     delete (window.history as { state?: unknown }).state;
     BackDismiss.clear();
     // Let the real history cleanup finish so it can't leak into the next test
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    for (let i = 0; i < 10; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
     vi.restoreAllMocks();
   });
 
