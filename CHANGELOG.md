@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.3](https://github.com/mgonline86/back-dismiss/compare/v0.3.2...v0.3.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* don't undo navigations made just after an overlay closes ([24b60f8](https://github.com/mgonline86/back-dismiss/commit/24b60f83f8013bfd345e37fc040b638eed4b0630))
+* don't undo navigations made just after an overlay closes ([cbddd10](https://github.com/mgonline86/back-dismiss/commit/cbddd10041bbb0b9d33231f40d8b410b55970f2d))
+
 ## [0.3.2](https://github.com/mgonline86/back-dismiss/compare/v0.3.1...v0.3.2) (2026-12-26)
 
 
