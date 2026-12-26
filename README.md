@@ -1,6 +1,6 @@
 # back-dismiss
 
-> Make the mobile back button close your overlays instead of navigating away.
+> Close modals, dialogs and drawers with the mobile back button instead of leaving the page.
 
 [![npm version](https://img.shields.io/npm/v/back-dismiss)](https://www.npmjs.com/package/back-dismiss)
 [![bundle size](https://img.shields.io/bundlephobia/minzip/back-dismiss)](https://bundlephobia.com/package/back-dismiss)
@@ -48,6 +48,8 @@ npm install back-dismiss
 ```
 
 > 💡 **Want to try it right now?** [Open the live demo](https://mgonline86.github.io/back-dismiss/) on your phone.
+
+**Using a UI library?** Copy an example for [shadcn/ui](#shadcnui), [MUI](#mui-material-ui), [Vaul](#vaul) or [Bootstrap](#bootstrap-react).
 
 ## Quick Start
 
@@ -231,41 +233,126 @@ function closeModal() {
 
 ## UI Library Examples
 
-### shadcn/ui (Sheet / Dialog / Drawer)
+Each example is a complete component you can paste into your project. They all follow the same pattern: keep `open` in state, pass it to the UI library, and pass it to `useBackDismiss`.
+
+### shadcn/ui
+
+#### Dialog, Sheet and Drawer
 
 ```jsx
-import { Sheet, SheetContent } from '@/components/ui/sheet';
+import { useState } from 'react';
 import { useBackDismiss } from 'back-dismiss/react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 
-function SideMenu({ open, onOpenChange }) {
-  useBackDismiss(open, () => onOpenChange(false));
+export function ProfileDialog() {
+  const [open, setOpen] = useState(false);
+  useBackDismiss(open, () => setOpen(false));
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent>
-        <h2>Menu</h2>
-      </SheetContent>
-    </Sheet>
-  );
-}
-```
-
-### MUI (Dialog / Drawer)
-
-```jsx
-import { Dialog } from '@mui/material';
-import { useBackDismiss } from 'back-dismiss/react';
-
-function SettingsDialog({ open, onClose }) {
-  useBackDismiss(open, onClose);
-
-  return (
-    <Dialog open={open} onClose={onClose}>
-      <h2>Settings</h2>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger>Edit profile</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Edit profile</DialogTitle>
+          <DialogDescription>Press back to close me.</DialogDescription>
+        </DialogHeader>
+      </DialogContent>
     </Dialog>
   );
 }
 ```
+
+`Sheet` and `Drawer` work the same way: swap the `Dialog` components for the `Sheet` or `Drawer` ones. This works with both the Base UI and the Radix versions of shadcn/ui.
+
+To cover every dialog in your app at once, put the hook in a [reusable wrapper](#1-the-reusable-wrapper-component-recommended).
+
+### MUI (Material UI)
+
+#### Dialog
+
+```jsx
+import { useState } from 'react';
+import { useBackDismiss } from 'back-dismiss/react';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+
+export function SettingsDialog() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  useBackDismiss(open, close);
+
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Settings</Button>
+      <Dialog open={open} onClose={close}>
+        <DialogTitle>Settings</DialogTitle>
+        <DialogContent>Press back to close me.</DialogContent>
+      </Dialog>
+    </>
+  );
+}
+```
+
+#### Drawer
+
+```jsx
+import { useState } from 'react';
+import { useBackDismiss } from 'back-dismiss/react';
+import Button from '@mui/material/Button';
+import Drawer from '@mui/material/Drawer';
+
+export function SideMenu() {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  useBackDismiss(open, close);
+
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Menu</Button>
+      <Drawer open={open} onClose={close}>
+        <nav>Press back to close me.</nav>
+      </Drawer>
+    </>
+  );
+}
+```
+
+### Vaul
+
+```jsx
+import { useState } from 'react';
+import { useBackDismiss } from 'back-dismiss/react';
+import { Drawer } from 'vaul';
+
+export function CartDrawer() {
+  const [open, setOpen] = useState(false);
+  useBackDismiss(open, () => setOpen(false));
+
+  return (
+    <Drawer.Root open={open} onOpenChange={setOpen}>
+      <Drawer.Trigger>Open cart</Drawer.Trigger>
+      <Drawer.Portal>
+        <Drawer.Overlay className="fixed inset-0 bg-black/40" />
+        <Drawer.Content className="fixed inset-x-0 bottom-0 rounded-t-xl bg-white p-6">
+          <Drawer.Title>Your cart</Drawer.Title>
+          <Drawer.Description>Press back to close me.</Drawer.Description>
+        </Drawer.Content>
+      </Drawer.Portal>
+    </Drawer.Root>
+  );
+}
+```
+
+The class names are Tailwind CSS. Replace them with your own styles if you don't use it.
 
 ### Bootstrap (React)
 
